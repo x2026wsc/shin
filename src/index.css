@@ -5,34 +5,52 @@
 body {
   margin: 0;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  background: #f5f5f5;
-  color: #333;
 }
 
-#root {
+/* テーマラッパー：ページ全体のレイアウトとベースカラーを担う */
+.light, .dark {
   min-height: 100vh;
   display: flex;
   justify-content: center;
   padding: 40px 16px;
 }
 
+.light { background: #f5f5f5; color: #333; }
+.dark  { background: #111827; color: #f3f4f6; }
+
 /* ── App ── */
 .app {
   width: 100%;
   max-width: 480px;
-  font-size: 15px; /* input / button / span すべて継承 */
+  font-size: 15px;
 }
 
-.app h1 {
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.app-header h1 {
   margin: 0 0 4px;
   font-size: 28px;
   font-weight: 600;
 }
 
 .stats {
-  margin: 0 0 20px;
+  margin: 0;
   font-size: 14px;
   color: #888;
+}
+
+.theme-toggle {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
 }
 
 /* ── TodoInput ── */
@@ -42,7 +60,6 @@ body {
   margin-bottom: 16px;
 }
 
-/* input と button で共通するスタイルをまとめる */
 .todo-input input,
 .todo-input button {
   padding: 10px 12px;
@@ -52,13 +69,13 @@ body {
 .todo-input input {
   flex: 1;
   border: 1px solid #ddd;
+  background: #fff;
+  color: #333;
   outline: none;
   transition: border-color 0.15s;
 }
 
-.todo-input input:focus {
-  border-color: #6366f1;
-}
+.todo-input input:focus { border-color: #6366f1; }
 
 .todo-input button {
   padding-inline: 18px;
@@ -68,9 +85,7 @@ body {
   cursor: pointer;
 }
 
-.todo-input button:hover {
-  background: #4f46e5;
-}
+.todo-input button:hover { background: #4f46e5; }
 
 /* ── TodoList ── */
 .empty {
@@ -98,10 +113,7 @@ body {
   border: 1px solid #e5e5e5;
 }
 
-.todo-list li.completed span {
-  text-decoration: line-through;
-  color: #aaa;
-}
+.todo-list li.completed span { text-decoration: line-through; color: #aaa; }
 
 .todo-list li input[type='checkbox'] {
   width: 16px;
@@ -110,9 +122,7 @@ body {
   accent-color: #6366f1;
 }
 
-.todo-list li span {
-  flex: 1;
-}
+.todo-list li span { flex: 1; }
 
 .todo-list li button {
   padding: 4px 10px;
@@ -123,6 +133,15 @@ body {
   cursor: pointer;
 }
 
-.todo-list li button:hover {
-  background: #fff5f5;
-}
+.todo-list li button:hover { background: #fff5f5; }
+
+/* ── ダークモード上書き ── */
+.dark .stats                       { color: #9ca3af; }
+.dark .todo-input input            { background: #1f2937; border-color: #4b5563; color: #f3f4f6; }
+.dark .todo-input button           { background: #818cf8; }
+.dark .todo-input button:hover     { background: #6366f1; }
+.dark .todo-list li                { background: #1f2937; border-color: #374151; }
+.dark .todo-list li.completed span { color: #6b7280; }
+.dark .todo-list li button         { color: #f87171; border-color: #f87171; }
+.dark .todo-list li button:hover   { background: #1f1515; }
+.dark .empty                       { color: #6b7280; }

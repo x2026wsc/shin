@@ -8,6 +8,7 @@
 | `useState` | `App.jsx` — タスク一覧の状態管理 |
 | `useRef` | `TodoInput.jsx` — input DOM ノードの参照 |
 | `useEffect` | `TodoInput.jsx` — マウント後に自動フォーカス |
+| `useContext` | `ThemeContext.jsx` — ライト / ダークテーマの切替 |
 | Props（親 → 子） | `App.jsx` → `TodoInput` / `TodoList` |
 
 ---
@@ -17,11 +18,13 @@
 1. [プロジェクトの作成](#1-プロジェクトの作成)
 2. [不要ファイルの削除](#2-不要ファイルの削除)
 3. [スタイルの作成](#3-スタイルの作成)
-4. [子コンポーネント：TodoInput](#4-子コンポーネントtodoinput)
-5. [子コンポーネント：TodoList](#5-子コンポーネントtodolist)
-6. [親コンポーネント：App](#6-親コンポーネントapp)
-7. [動作確認](#7-動作確認)
-8. [概念解説](#8-概念解説)
+4. [ThemeContext の作成](#4-themecontext-の作成)
+5. [子コンポーネント：TodoInput](#5-子コンポーネントtodoinput)
+6. [子コンポーネント：TodoList](#6-子コンポーネントtodolist)
+7. [親コンポーネント：App](#7-親コンポーネントapp)
+8. [エントリーポイント：main.jsx](#8-エントリーポイントmainjsx)
+9. [動作確認](#9-動作確認)
+10. [概念解説](#10-概念解説)
 
 ---
 
@@ -61,34 +64,21 @@ rm src/App.css
 rm src/assets/react.svg
 ```
 
-`src/main.jsx` を確認し、`App.css` の import があれば削除します。  
-完成形：
+`src/main.jsx` を確認し、`App.css` の import があれば削除します。
 
-```jsx
-// src/main.jsx
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.jsx'
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
-```
-
-コンポーネントを格納するフォルダを作ります。
+コンポーネントと Context を格納するフォルダを作ります。
 
 ```bash
 mkdir src/components
+mkdir src/context
 ```
 
 ---
 
 ## 3. スタイルの作成
 
-`src/index.css` の内容をすべて以下に置き換えます。
+`src/index.css` の内容をすべて以下に置き換えます。  
+ダークモードは `.dark` クラスの上書きで実現します。
 
 ```css
 * {
@@ -98,34 +88,52 @@ mkdir src/components
 body {
   margin: 0;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  background: #f5f5f5;
-  color: #333;
 }
 
-#root {
+/* テーマラッパー：ページ全体のレイアウトとベースカラーを担う */
+.light, .dark {
   min-height: 100vh;
   display: flex;
   justify-content: center;
   padding: 40px 16px;
 }
 
+.light { background: #f5f5f5; color: #333; }
+.dark  { background: #111827; color: #f3f4f6; }
+
 /* ── App ── */
 .app {
   width: 100%;
   max-width: 480px;
-  font-size: 15px; /* input / button / span すべて継承 */
+  font-size: 15px;
 }
 
-.app h1 {
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.app-header h1 {
   margin: 0 0 4px;
   font-size: 28px;
   font-weight: 600;
 }
 
 .stats {
-  margin: 0 0 20px;
+  margin: 0;
   font-size: 14px;
   color: #888;
+}
+
+.theme-toggle {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
 }
 
 /* ── TodoInput ── */
@@ -135,7 +143,6 @@ body {
   margin-bottom: 16px;
 }
 
-/* input と button で共通するスタイルをまとめる */
 .todo-input input,
 .todo-input button {
   padding: 10px 12px;
@@ -145,13 +152,13 @@ body {
 .todo-input input {
   flex: 1;
   border: 1px solid #ddd;
+  background: #fff;
+  color: #333;
   outline: none;
   transition: border-color 0.15s;
 }
 
-.todo-input input:focus {
-  border-color: #6366f1;
-}
+.todo-input input:focus { border-color: #6366f1; }
 
 .todo-input button {
   padding-inline: 18px;
@@ -161,9 +168,7 @@ body {
   cursor: pointer;
 }
 
-.todo-input button:hover {
-  background: #4f46e5;
-}
+.todo-input button:hover { background: #4f46e5; }
 
 /* ── TodoList ── */
 .empty {
@@ -191,10 +196,7 @@ body {
   border: 1px solid #e5e5e5;
 }
 
-.todo-list li.completed span {
-  text-decoration: line-through;
-  color: #aaa;
-}
+.todo-list li.completed span { text-decoration: line-through; color: #aaa; }
 
 .todo-list li input[type='checkbox'] {
   width: 16px;
@@ -203,9 +205,7 @@ body {
   accent-color: #6366f1;
 }
 
-.todo-list li span {
-  flex: 1;
-}
+.todo-list li span { flex: 1; }
 
 .todo-list li button {
   padding: 4px 10px;
@@ -216,14 +216,60 @@ body {
   cursor: pointer;
 }
 
-.todo-list li button:hover {
-  background: #fff5f5;
-}
+.todo-list li button:hover { background: #fff5f5; }
+
+/* ── ダークモード上書き ── */
+.dark .stats                       { color: #9ca3af; }
+.dark .todo-input input            { background: #1f2937; border-color: #4b5563; color: #f3f4f6; }
+.dark .todo-input button           { background: #818cf8; }
+.dark .todo-input button:hover     { background: #6366f1; }
+.dark .todo-list li                { background: #1f2937; border-color: #374151; }
+.dark .todo-list li.completed span { color: #6b7280; }
+.dark .todo-list li button         { color: #f87171; border-color: #f87171; }
+.dark .todo-list li button:hover   { background: #1f1515; }
+.dark .empty                       { color: #6b7280; }
 ```
 
 ---
 
-## 4. 子コンポーネント：TodoInput
+## 4. ThemeContext の作成
+
+`src/context/ThemeContext.jsx` を新規作成します。
+
+```jsx
+import { createContext, useState } from 'react'
+
+// 1. Context オブジェクトを作成する
+export const ThemeContext = createContext()
+
+// 2. Provider: theme の状態を管理し、ツリー全体に提供する
+export function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState('light')
+
+  function toggleTheme() {
+    setTheme(prev => prev === 'light' ? 'dark' : 'light')
+  }
+
+  return (
+    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+      <div className={theme}>
+        {children}
+      </div>
+    </ThemeContext.Provider>
+  )
+}
+```
+
+### ポイント
+
+- `createContext()` で Context オブジェクトを作成します。
+- `Provider` の `value` に渡したオブジェクトが、ツリー内のどこからでも読み取れます。
+- `ThemeContext` を `export` しているのは、子コンポーネントで `useContext(ThemeContext)` を使うためです。
+- Provider 内の `<div className={theme}>` でテーマクラスを当て、CSS の `.dark` 上書きが機能します。
+
+---
+
+## 5. 子コンポーネント：TodoInput
 
 `src/components/TodoInput.jsx` を新規作成します。
 
@@ -277,7 +323,7 @@ export default function TodoInput({ onAdd }) {
 
 ---
 
-## 5. 子コンポーネント：TodoList
+## 6. 子コンポーネント：TodoList
 
 `src/components/TodoList.jsx` を新規作成します。
 
@@ -318,64 +364,64 @@ export default function TodoList({ todos, onToggle, onDelete }) {
 
 ---
 
-## 6. 親コンポーネント：App
+## 7. 親コンポーネント：App
 
 `src/App.jsx` の内容をすべて以下に置き換えます。
 
 ```jsx
-import { useState } from 'react'
+import { useState, useContext } from 'react'
+import { ThemeContext } from './context/ThemeContext'
 import TodoInput from './components/TodoInput'
 import TodoList from './components/TodoList'
 import './index.css'
 
-// 親コンポーネント：状態をすべて管理し、子に Props で渡す
+// ThemeToggle は props を受け取らず、useContext で直接読み取る
+function ThemeToggle() {
+  const { theme, toggleTheme } = useContext(ThemeContext)
+  return (
+    <button className="theme-toggle" onClick={toggleTheme} aria-label="テーマ切替">
+      {theme === 'light' ? '☾' : '☀'}
+    </button>
+  )
+}
+
 export default function App() {
-  // useState: タスクの配列を状態として管理する
   const [todos, setTodos] = useState([
     { id: 1, text: 'React Hooks を学ぶ', completed: false },
     { id: 2, text: 'Props の使い方を理解する', completed: false },
   ])
 
-  // タスクを追加する
   function addTodo(text) {
-    setTodos((prev) => [
-      ...prev,
-      { id: Date.now(), text, completed: false },
-    ])
+    setTodos(prev => [...prev, { id: Date.now(), text, completed: false }])
   }
 
-  // 完了状態を切り替える
   function toggleTodo(id) {
-    setTodos((prev) =>
-      prev.map((todo) =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo
-      )
+    setTodos(prev =>
+      prev.map(todo => todo.id === id ? { ...todo, completed: !todo.completed } : todo)
     )
   }
 
-  // タスクを削除する
   function deleteTodo(id) {
-    setTodos((prev) => prev.filter((todo) => todo.id !== id))
+    setTodos(prev => prev.filter(todo => todo.id !== id))
   }
 
-  const completedCount = todos.filter((t) => t.completed).length
+  const completedCount = todos.filter(t => t.completed).length
 
   return (
     <div className="app">
-      <h1>TODOリスト</h1>
-      <p className="stats">
-        {todos.length} 件中 {completedCount} 件完了
-      </p>
+      <header className="app-header">
+        <div>
+          <h1>TODOリスト</h1>
+          <p className="stats">{todos.length} 件中 {completedCount} 件完了</p>
+        </div>
+        <ThemeToggle />
+      </header>
 
       {/* Props を下に渡す: onAdd → TodoInput */}
       <TodoInput onAdd={addTodo} />
 
       {/* Props を下に渡す: todos + コールバック → TodoList */}
-      <TodoList
-        todos={todos}
-        onToggle={toggleTodo}
-        onDelete={deleteTodo}
-      />
+      <TodoList todos={todos} onToggle={toggleTodo} onDelete={deleteTodo} />
     </div>
   )
 }
@@ -383,13 +429,37 @@ export default function App() {
 
 ### ポイント
 
-- 状態（`todos`）は**親だけが持つ**。子は Props を通じてのみ状態を読み書きします。
-- `setTodos` に関数を渡す `setTodos(prev => ...)` は、  
-  前の状態を確実に参照できる安全な更新パターンです。
+- `ThemeToggle` は `TodoInput` / `TodoList` と**同じ階層**にありますが、テーマのために props を追加する必要がありません。`useContext(ThemeContext)` で Context から直接読み取るためです。
 
 ---
 
-## 7. 動作確認
+## 8. エントリーポイント：main.jsx
+
+`src/main.jsx` を以下に置き換えます。
+
+```jsx
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { ThemeProvider } from './context/ThemeContext'
+import './index.css'
+import App from './App.jsx'
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <ThemeProvider>
+      <App />
+    </ThemeProvider>
+  </StrictMode>,
+)
+```
+
+### ポイント
+
+- `ThemeProvider` でアプリ全体をラップすることで、ツリー内のどのコンポーネントからでも `useContext(ThemeContext)` が使えるようになります。
+
+---
+
+## 9. 動作確認
 
 ```bash
 npm run dev
@@ -401,10 +471,11 @@ npm run dev
 - テキストを入力して「追加」ボタンを押すとリストに追加される（`useState`）
 - チェックボックスをクリックすると取り消し線が入る（Props の `onToggle`）
 - 「削除」ボタンで項目が消える（Props の `onDelete`）
+- 右上のアイコンをクリックするとライト / ダークが切り替わる（`useContext`）
 
 ---
 
-## 8. 概念解説
+## 10. 概念解説
 
 ### useState
 
@@ -442,13 +513,31 @@ useEffect(() => {
 | `[]` | マウント時の 1 回のみ |
 | `[value]` | マウント時 ＋ `value` が変わるたび |
 
+### useContext
+
+```jsx
+// 1. Context を作成
+const ThemeContext = createContext()
+
+// 2. Provider で値を提供
+<ThemeContext.Provider value={{ theme, toggleTheme }}>
+  {children}
+</ThemeContext.Provider>
+
+// 3. 任意の子コンポーネントで読み取る
+const { theme, toggleTheme } = useContext(ThemeContext)
+```
+
+Props を使わずにコンポーネントツリーをまたいで値を共有できます。
+
 ### Props（親 → 子）
 
 ```
-App（状態を持つ）
-  ├─→ TodoInput   props: onAdd
-  └─→ TodoList    props: todos, onToggle, onDelete
+ThemeProvider（Context を提供）
+└─ App
+   ├─ ThemeToggle   ← props なし、useContext() で読み取る
+   ├─ TodoInput     props: onAdd
+   └─ TodoList      props: todos, onToggle, onDelete
 ```
 
-データと操作は**上から下へ**のみ流れます。  
-子から親の状態を変えたい場合は、親が関数（コールバック）を Props として渡します。
+`ThemeToggle` は `TodoInput` / `TodoList` と同じ深さにいますが、テーマのために props を一切追加していません。これが useContext の利点です。
