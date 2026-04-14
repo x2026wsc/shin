@@ -1,0 +1,128 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  background: #f5f5f5;
+  color: #333;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 40px 16px;
+}
+
+/* ── App ── */
+.app {
+  width: 100%;
+  max-width: 480px;
+  font-size: 15px; /* input / button / span すべて継承 */
+}
+
+.app h1 {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.stats {
+  margin: 0 0 20px;
+  font-size: 14px;
+  color: #888;
+}
+
+/* ── TodoInput ── */
+.todo-input {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+/* input と button で共通するスタイルをまとめる */
+.todo-input input,
+.todo-input button {
+  padding: 10px 12px;
+  font-size: inherit;
+}
+
+.todo-input input {
+  flex: 1;
+  border: 1px solid #ddd;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.todo-input input:focus {
+  border-color: #6366f1;
+}
+
+.todo-input button {
+  padding-inline: 18px;
+  background: #6366f1;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+.todo-input button:hover {
+  background: #4f46e5;
+}
+
+/* ── TodoList ── */
+.empty {
+  color: #aaa;
+  font-size: 14px;
+  text-align: center;
+  margin-top: 24px;
+}
+
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+}
+
+.todo-list li.completed span {
+  text-decoration: line-through;
+  color: #aaa;
+}
+
+.todo-list li input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #6366f1;
+}
+
+.todo-list li span {
+  flex: 1;
+}
+
+.todo-list li button {
+  padding: 4px 10px;
+  font-size: 13px;
+  color: #e53e3e;
+  background: transparent;
+  border: 1px solid #fca5a5;
+  cursor: pointer;
+}
+
+.todo-list li button:hover {
+  background: #fff5f5;
+}
