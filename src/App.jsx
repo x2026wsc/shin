@@ -1,6 +1,7 @@
-import { useState, useContext } from 'react'
+import { useState, useEffect, useContext } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { ThemeContext } from './context/ThemeContext'
+import * as api from './api'
 import TodoPage   from './pages/TodoPage'
 import DetailPage from './pages/DetailPage'
 import './index.css'
@@ -16,28 +17,29 @@ function ThemeToggle() {
 }
 
 export default function App() {
-  // todos の状態は App が持ち続ける
-  // どのページからでも同じデータを参照できるようにするため
-  const [todos, setTodos] = useState([
-    { id: 1, text: 'React Hooks を学ぶ', completed: false },
-    { id: 2, text: 'Props の使い方を理解する', completed: false },
-  ])
+  const [todos, setTodos] = useState([])
 
-  function addTodo(text) {
-    setTodos(prev => [...prev, { id: Date.now(), text, completed: false }])
+  // useEffect: マウント時に一度だけ全件取得する
+  useEffect(() => {
+    api.fetchTodos().then(setTodos)
+  }, [])
+
+  async function addTodo(text) {
+    const todo = await api.createTodo(text)
+    setTodos(prev => [...prev, todo])
   }
 
-  function toggleTodo(id) {
-    setTodos(prev =>
-      prev.map(todo => todo.id === id ? { ...todo, completed: !todo.completed } : todo)
-    )
+  async function toggleTodo(id) {
+    const updated = await api.patchTodo(id)
+    setTodos(prev => prev.map(t => t.id === id ? updated : t))
   }
 
-  function deleteTodo(id) {
-    setTodos(prev => prev.filter(todo => todo.id !== id))
+  async function deleteTodo(id) {
+    await api.removeTodo(id)
+    setTodos(prev => prev.filter(t => t.id !== id))
   }
 
-  const completedCount = todos.filter(t => t.completed).length
+  const completedCount = todos.filter(t => t.done).length
 
   return (
     <div className="app">
@@ -65,7 +67,7 @@ export default function App() {
         />
         <Route
           path="/todos/:id"
-          element={<DetailPage todos={todos} />}
+          element={<DetailPage />}
         />
       </Routes>
     </div>

@@ -13,10 +13,10 @@ export default function TodoList({ todos, onToggle, onDelete }) {
   return (
     <ul className="todo-list">
       {todos.map((todo) => (
-        <li key={todo.id} className={todo.completed ? 'completed' : ''}>
+        <li key={todo.id} className={todo.done ? 'completed' : ''}>
           <input
             type="checkbox"
-            checked={todo.completed}
+            checked={todo.done}
             onChange={() => onToggle(todo.id)}
           />
           {/* Link: ページ全体をリロードせずにクライアントサイドで画面遷移する */}

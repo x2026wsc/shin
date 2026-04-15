@@ -1,0 +1,112 @@
+openapi: 3.0.3
+info:
+  title: TODO API
+  description: React TODO 教学用のシンプルなREST API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3001
+    description: ローカル開発サーバー
+
+paths:
+  /todos:
+    get:
+      summary: TODOリストを全件取得する
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Todo'
+
+    post:
+      summary: 新しいTODOを追加する
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  example: 牛乳を買う
+      responses:
+        '201':
+          description: 作成成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          description: バリデーションエラー
+
+  /todos/{id}:
+    get:
+      summary: TODOを1件取得する
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '404':
+          description: 見つかりません
+
+    patch:
+      summary: TODOの完了状態を切り替える
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '404':
+          description: 見つかりません
+
+    delete:
+      summary: TODOを削除する
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 削除成功
+        '404':
+          description: 見つかりません
+
+components:
+  schemas:
+    Todo:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        text:
+          type: string
+          example: 牛乳を買う
+        done:
+          type: boolean
+          example: false
