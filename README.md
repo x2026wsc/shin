@@ -1,4 +1,4 @@
-# TODOリスト — React 基礎デモ（フェーズ 1）
+# TODOリスト — React 基礎デモ（フェーズ 1 + react-router）
 
 バックエンドなしで動作する TODO アプリです。  
 以下の React の基本概念を段階的に実装しながら学べます。
@@ -10,6 +10,10 @@
 | `useEffect` | `TodoInput.jsx` — マウント後に自動フォーカス |
 | `useContext` | `ThemeContext.jsx` — ライト / ダークテーマの切替 |
 | Props（親 → 子） | `App.jsx` → `TodoInput` / `TodoList` |
+| `BrowserRouter` / `Routes` / `Route` | `main.jsx` / `App.jsx` — ルーティング設定 |
+| `Link` | `TodoList.jsx` — クライアントサイドナビゲーション |
+| `useParams` | `DetailPage.jsx` — URL パラメータの取得 |
+| `useNavigate` | `DetailPage.jsx` — プログラムによる画面遷移 |
 
 ---
 
@@ -25,6 +29,7 @@
 8. [エントリーポイント：main.jsx](#8-エントリーポイントmainjsx)
 9. [動作確認](#9-動作確認)
 10. [概念解説](#10-概念解説)
+11. [react-router の追加](#11-react-router-の追加)
 
 ---
 
@@ -541,3 +546,185 @@ ThemeProvider（Context を提供）
 ```
 
 `ThemeToggle` は `TodoInput` / `TodoList` と同じ深さにいますが、テーマのために props を一切追加していません。これが useContext の利点です。
+
+---
+
+## 11. react-router の追加
+
+### ルートの設計
+
+```
+/          → TODOリスト（既存）
+/todos/:id → タスク詳細ページ（新規）
+```
+
+### 11-1. パッケージのインストール
+
+```bash
+npm install react-router-dom
+```
+
+### 11-2. ページコンポーネント用フォルダの作成
+
+```bash
+mkdir src/pages
+```
+
+### 11-3. BrowserRouter の追加（src/main.jsx）
+
+アプリ全体を `BrowserRouter` でラップします。  
+`ThemeProvider` より外側に置くことで、すべてのコンポーネントでルーター Hooks が使えるようになります。
+
+```jsx
+import { BrowserRouter } from 'react-router-dom'
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <BrowserRouter>
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
+    </BrowserRouter>
+  </StrictMode>,
+)
+```
+
+### 11-4. ルートテーブルの設定（src/App.jsx）
+
+`TodoInput` / `TodoList` の直接呼び出しを `Routes` + `Route` に置き換えます。  
+`todos` の状態は `App` が持ち続け、各ページコンポーネントへ props で渡します。
+
+```jsx
+import { Routes, Route } from 'react-router-dom'
+import TodoPage   from './pages/TodoPage'
+import DetailPage from './pages/DetailPage'
+
+// return 内の JSX:
+<Routes>
+  <Route
+    path="/"
+    element={<TodoPage todos={todos} onAdd={addTodo} onToggle={toggleTodo} onDelete={deleteTodo} />}
+  />
+  <Route
+    path="/todos/:id"
+    element={<DetailPage todos={todos} />}
+  />
+</Routes>
+```
+
+### 11-5. ページコンポーネントの作成
+
+**src/pages/TodoPage.jsx** — `/` ルートに対応
+
+```jsx
+import TodoInput from '../components/TodoInput'
+import TodoList  from '../components/TodoList'
+
+export default function TodoPage({ todos, onAdd, onToggle, onDelete }) {
+  return (
+    <>
+      <TodoInput onAdd={onAdd} />
+      <TodoList todos={todos} onToggle={onToggle} onDelete={onDelete} />
+    </>
+  )
+}
+```
+
+**src/pages/DetailPage.jsx** — `/todos/:id` ルートに対応
+
+```jsx
+import { useParams, useNavigate } from 'react-router-dom'
+
+export default function DetailPage({ todos }) {
+  // useParams: URL の :id セグメントを取得する
+  const { id } = useParams()
+
+  // useNavigate: プログラムで画面遷移する関数を返す
+  const navigate = useNavigate()
+
+  const todo = todos.find(t => t.id === Number(id))
+
+  if (!todo) {
+    return (
+      <div className="todo-detail">
+        <p>タスクが見つかりません（id: {id}）</p>
+        <button onClick={() => navigate('/')}>一覧に戻る</button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="todo-detail">
+      {/* navigate(-1) でブラウザ履歴を 1 つ戻る */}
+      <button onClick={() => navigate(-1)}>← 戻る</button>
+      <h2>{todo.text}</h2>
+      <p>状態：{todo.completed ? '✅ 完了' : '⬜ 未完了'}</p>
+    </div>
+  )
+}
+```
+
+### 11-6. Link の追加（src/components/TodoList.jsx）
+
+タスク名の `<span>` を `<Link>` に置き換えます。  
+`<Link>` はページ全体をリロードせず、クライアントサイドで画面を切り替えます。
+
+```jsx
+import { Link } from 'react-router-dom'
+
+// <span>{todo.text}</span> を以下に置き換え:
+<Link to={`/todos/${todo.id}`}>{todo.text}</Link>
+```
+
+### 概念解説
+
+#### BrowserRouter / Routes / Route
+
+```jsx
+// ルーター本体：ブラウザの History API を使って URL を管理する
+<BrowserRouter>
+  <Routes>
+    {/* path に一致したとき element を表示する */}
+    <Route path="/"          element={<TodoPage ... />} />
+    <Route path="/todos/:id" element={<DetailPage ... />} />
+  </Routes>
+</BrowserRouter>
+```
+
+#### Link
+
+```jsx
+// <a href="..."> と同じ見た目だが、ページリロードを行わない
+<Link to={`/todos/${todo.id}`}>{todo.text}</Link>
+```
+
+#### useParams
+
+```jsx
+// URL の :id セグメントの値を文字列で取得する
+const { id } = useParams()
+// /todos/42 にアクセスしたとき → id === '42'
+```
+
+#### useNavigate
+
+```jsx
+const navigate = useNavigate()
+
+navigate('/')    // 指定パスへ移動
+navigate(-1)     // ブラウザ履歴を 1 つ戻る（ブラウザの「戻る」ボタンと同等）
+```
+
+### コンポーネントツリー（更新後）
+
+```
+BrowserRouter
+└─ ThemeProvider
+   └─ App（todos の状態を管理）
+      ├─ ThemeToggle          ← useContext
+      └─ Routes
+         ├─ Route path="/"    → TodoPage
+         │    ├─ TodoInput    ← useRef / useEffect
+         │    └─ TodoList     ← Link
+         └─ Route path="/todos/:id" → DetailPage ← useParams / useNavigate
+```

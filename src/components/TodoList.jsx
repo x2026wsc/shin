@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 // 子コンポーネント：タスク一覧の表示
 // Props:
 //   todos          — タスクの配列 [{ id, text, completed }]
@@ -17,7 +19,8 @@ export default function TodoList({ todos, onToggle, onDelete }) {
             checked={todo.completed}
             onChange={() => onToggle(todo.id)}
           />
-          <span>{todo.text}</span>
+          {/* Link: ページ全体をリロードせずにクライアントサイドで画面遷移する */}
+          <Link to={`/todos/${todo.id}`}>{todo.text}</Link>
           <button onClick={() => onDelete(todo.id)}>削除</button>
         </li>
       ))}

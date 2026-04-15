@@ -1,7 +1,8 @@
 import { useState, useContext } from 'react'
+import { Routes, Route } from 'react-router-dom'
 import { ThemeContext } from './context/ThemeContext'
-import TodoInput from './components/TodoInput'
-import TodoList from './components/TodoList'
+import TodoPage   from './pages/TodoPage'
+import DetailPage from './pages/DetailPage'
 import './index.css'
 
 // ThemeToggle は props を受け取らず、useContext で直接読み取る
@@ -15,6 +16,8 @@ function ThemeToggle() {
 }
 
 export default function App() {
+  // todos の状態は App が持ち続ける
+  // どのページからでも同じデータを参照できるようにするため
   const [todos, setTodos] = useState([
     { id: 1, text: 'React Hooks を学ぶ', completed: false },
     { id: 2, text: 'Props の使い方を理解する', completed: false },
@@ -38,6 +41,7 @@ export default function App() {
 
   return (
     <div className="app">
+      {/* ヘッダーはすべてのページで共通表示 */}
       <header className="app-header">
         <div>
           <h1>TODOリスト</h1>
@@ -46,8 +50,24 @@ export default function App() {
         <ThemeToggle />
       </header>
 
-      <TodoInput onAdd={addTodo} />
-      <TodoList todos={todos} onToggle={toggleTodo} onDelete={deleteTodo} />
+      {/* Routes: URL に応じて表示するコンポーネントを切り替える */}
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <TodoPage
+              todos={todos}
+              onAdd={addTodo}
+              onToggle={toggleTodo}
+              onDelete={deleteTodo}
+            />
+          }
+        />
+        <Route
+          path="/todos/:id"
+          element={<DetailPage todos={todos} />}
+        />
+      </Routes>
     </div>
   )
 }
