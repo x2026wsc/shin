@@ -1,16 +1,16 @@
 import { useState, useEffect, useRef } from 'react'
 
-// 子组件：负责输入和提交
-// Props（从父组件 App 传入）：
-//   onAdd(text) — 新增一条 TODO 的回调
+// 子コンポーネント：入力フォーム
+// Props:
+//   onAdd(text) — 新しいタスクを追加するコールバック（親から受け取る）
 export default function TodoInput({ onAdd }) {
   const [text, setText] = useState('')
 
-  // useRef：获取 input DOM 节点的引用
+  // useRef: input の DOM ノードへの参照を作成する
   const inputRef = useRef(null)
 
-  // useEffect：组件挂载后自动聚焦输入框
-  // 依赖数组为 []，表示只在首次渲染后执行一次
+  // useEffect: コンポーネントのマウント後に一度だけ実行される
+  // 依存配列が [] なので、再レンダリング時には実行されない
   useEffect(() => {
     inputRef.current.focus()
   }, [])
@@ -21,7 +21,7 @@ export default function TodoInput({ onAdd }) {
     if (!trimmed) return
     onAdd(trimmed)
     setText('')
-    inputRef.current.focus() // 提交后重新聚焦，保持流畅输入体验
+    inputRef.current.focus() // 送信後も入力欄にフォーカスを戻す
   }
 
   return (
