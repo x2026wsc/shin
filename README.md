@@ -1,6 +1,5 @@
-# TODOリスト — React 基礎デモ（フェーズ 1 + react-router）
+# TODOリスト — React 基礎デモ（フェーズ 1 + react-router + バックエンド統合）
 
-バックエンドなしで動作する TODO アプリです。  
 以下の React の基本概念を段階的に実装しながら学べます。
 
 | 概念 | 実装箇所 |
@@ -14,6 +13,8 @@
 | `Link` | `TodoList.jsx` — クライアントサイドナビゲーション |
 | `useParams` | `DetailPage.jsx` — URL パラメータの取得 |
 | `useNavigate` | `DetailPage.jsx` — プログラムによる画面遷移 |
+| `fetch` / `async-await` | `api.js` — REST API との通信 |
+| `useEffect`（データ取得） | `App.jsx` / `DetailPage.jsx` — マウント時に API から取得 |
 
 ---
 
@@ -30,6 +31,7 @@
 9. [動作確認](#9-動作確認)
 10. [概念解説](#10-概念解説)
 11. [react-router の追加](#11-react-router-の追加)
+12. [バックエンド API との統合](#12-バックエンド-api-との統合)
 
 ---
 
@@ -728,3 +730,145 @@ BrowserRouter
          │    └─ TodoList     ← Link
          └─ Route path="/todos/:id" → DetailPage ← useParams / useNavigate
 ```
+
+---
+
+## 12. バックエンド API との統合
+
+これまでのデータはすべてフロントエンドのメモリ上にありました。  
+このセクションでは Express バックエンドと接続し、操作を REST API 経由に変更します。
+
+### API 設計（todo.yaml）
+
+```
+GET    /todos        全件取得
+GET    /todos/:id    1件取得
+POST   /todos        新規追加   body: { text }
+PATCH  /todos/:id    完了トグル
+DELETE /todos/:id    削除
+```
+
+### 12-1. バックエンドの起動確認
+
+```bash
+cd backend
+npm install
+npm run dev   # http://localhost:3001 で起動
+```
+
+データはメモリ管理のため、サーバーを再起動するとリセットされます。
+
+### 12-2. API モジュールの作成（src/api.js）
+
+fetch 呼び出しを1ファイルに集約します。  
+`import * as api from './api'` とすることで、どの呼び出しが API 通信かが一目でわかります。
+
+```js
+const BASE = 'http://localhost:3001'
+
+export async function fetchTodos() {
+  const res = await fetch(`${BASE}/todos`)
+  return res.json()
+}
+
+export async function fetchTodo(id) {
+  const res = await fetch(`${BASE}/todos/${id}`)
+  if (!res.ok) return null
+  return res.json()
+}
+
+export async function createTodo(text) {
+  const res = await fetch(`${BASE}/todos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  })
+  return res.json()
+}
+
+export async function patchTodo(id) {
+  const res = await fetch(`${BASE}/todos/${id}`, { method: 'PATCH' })
+  return res.json()
+}
+
+export async function removeTodo(id) {
+  await fetch(`${BASE}/todos/${id}`, { method: 'DELETE' })
+}
+```
+
+### 12-3. App.jsx の変更
+
+```jsx
+import * as api from './api'
+
+export default function App() {
+  const [todos, setTodos] = useState([])  // 初期値を空配列に
+
+  // useEffect: マウント時に一度だけ全件取得する
+  useEffect(() => {
+    api.fetchTodos().then(setTodos)
+  }, [])
+
+  async function addTodo(text) {
+    const todo = await api.createTodo(text)   // サーバーが採番した id を使う
+    setTodos(prev => [...prev, todo])
+  }
+
+  async function toggleTodo(id) {
+    const updated = await api.patchTodo(id)   // サーバーが done を反転して返す
+    setTodos(prev => prev.map(t => t.id === id ? updated : t))
+  }
+
+  async function deleteTodo(id) {
+    await api.removeTodo(id)
+    setTodos(prev => prev.filter(t => t.id !== id))
+  }
+
+  const completedCount = todos.filter(t => t.done).length  // フィールド名は done
+  // ...
+}
+```
+
+### 12-4. フィールド名の統一（completed → done）
+
+バックエンドのレスポンスは `done` フィールドを使います。  
+フロントエンド側も `done` に統一します。
+
+```jsx
+// TodoList.jsx
+<li className={todo.done ? 'completed' : ''}>
+  <input type="checkbox" checked={todo.done} ... />
+```
+
+```jsx
+// DetailPage.jsx
+<p>状態：{todo.done ? '✅ 完了' : '⬜ 未完了'}</p>
+```
+
+### 12-5. DetailPage の独立したデータ取得
+
+URL を直接開いたとき `App` の `todos` はまだ空です。  
+`DetailPage` が自力で `GET /todos/:id` を呼ぶように変更します。
+
+```jsx
+export default function DetailPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [todo, setTodo] = useState(null)
+
+  // useEffect: id が変わるたびに API から1件取得する
+  useEffect(() => {
+    api.fetchTodo(id).then(setTodo)
+  }, [id])
+
+  if (!todo) { ... }
+  // ...
+}
+```
+
+### ポイント
+
+- `api.js` に fetch をまとめることで、各コンポーネントは「何を」するかだけを書けます。
+- `async function` + `await` で非同期処理を同期的に読めるコードにします。
+- `DetailPage` が独立して API を呼ぶことで、URL を直接開いても正しく表示されます。
+- サーバーが ID を採番するため、フロントで `Date.now()` を使う必要がなくなりました。
